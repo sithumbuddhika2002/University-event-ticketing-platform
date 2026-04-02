@@ -1,0 +1,154 @@
+# Ticketing & Registration System — MERN Stack Implementation Plan
+
+A full-stack university event ticketing & registration platform built with **MongoDB, Express.js, React (Vite), and Node.js**. Features online ticket purchasing, e-ticket PDF generation, purchase confirmation emails, and refund/cancellation management.
+
+## Design Decisions
+
+- **No gradient colors** — using solid, modern flat colors with a dark/light professional palette
+- **Animations** — Framer Motion for page transitions, hover effects, and micro-interactions
+- **Responsive** — Mobile-first CSS, works on all devices
+- **PDF** — Server-side PDF generation using `pdfkit`
+- **Email** — `nodemailer` with SMTP (configurable for Gmail/Mailtrap)
+- **Auth** — JWT-based authentication with bcrypt password hashing
+
+> [!IMPORTANT]
+> MongoDB must be running locally (`mongodb://localhost:27017`) or provide a cloud URI in `.env`. Email sending requires SMTP credentials in `.env` (Gmail App Password or Mailtrap).
+
+---
+
+## Proposed Changes
+
+### Backend — `server/`
+
+#### [NEW] [server/package.json](file:///e:/My%20projects/Ticketing%20&%20Registration/server/package.json)
+Express server dependencies: `express`, `mongoose`, `jsonwebtoken`, `bcryptjs`, `pdfkit`, `nodemailer`, `cors`, `dotenv`, `qrcode`, `express-validator`
+
+#### [NEW] [server/.env](file:///e:/My%20projects/Ticketing%20&%20Registration/server/.env)
+Environment variables: `MONGO_URI`, `JWT_SECRET`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `PORT`
+
+#### [NEW] [server/server.js](file:///e:/My%20projects/Ticketing%20&%20Registration/server/server.js)
+Main entry point — connects to MongoDB, registers routes, starts Express on configured port.
+
+#### [NEW] [server/config/db.js](file:///e:/My%20projects/Ticketing%20&%20Registration/server/config/db.js)
+MongoDB connection utility using Mongoose.
+
+#### [NEW] [server/models/User.js](file:///e:/My%20projects/Ticketing%20&%20Registration/server/models/User.js)
+User schema: `name`, `email`, `password` (hashed), `role` (user/admin), timestamps.
+
+#### [NEW] [server/models/Event.js](file:///e:/My%20projects/Ticketing%20&%20Registration/server/models/Event.js)
+Event schema: `title`, `description`, `date`, `time`, `venue`, `category`, `totalTickets`, `availableTickets`, `price`, `image`, `organizer`, timestamps.
+
+#### [NEW] [server/models/Ticket.js](file:///e:/My%20projects/Ticketing%20&%20Registration/server/models/Ticket.js)
+Ticket/Order schema: `user` (ref), `event` (ref), `ticketCode` (unique), `quantity`, `totalPrice`, `status` (confirmed/cancelled/refunded), `purchaseDate`, `qrCode`.
+
+#### [NEW] [server/middleware/auth.js](file:///e:/My%20projects/Ticketing%20&%20Registration/server/middleware/auth.js)
+JWT verification middleware + admin role check middleware.
+
+#### [NEW] [server/routes/authRoutes.js](file:///e:/My%20projects/Ticketing%20&%20Registration/server/routes/authRoutes.js)
+`POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
+
+#### [NEW] [server/routes/eventRoutes.js](file:///e:/My%20projects/Ticketing%20&%20Registration/server/routes/eventRoutes.js)
+`GET /api/events`, `GET /api/events/:id`, `POST /api/events` (admin), `PUT /api/events/:id` (admin), `DELETE /api/events/:id` (admin)
+
+#### [NEW] [server/routes/ticketRoutes.js](file:///e:/My%20projects/Ticketing%20&%20Registration/server/routes/ticketRoutes.js)
+`POST /api/tickets/purchase`, `GET /api/tickets/my-tickets`, `GET /api/tickets/:id/download` (PDF), `POST /api/tickets/:id/cancel`, `POST /api/tickets/:id/refund`
+
+#### [NEW] [server/controllers/authController.js](file:///e:/My%20projects/Ticketing%20&%20Registration/server/controllers/authController.js)
+Register (hash password, generate JWT), Login (validate, generate JWT), Get profile.
+
+#### [NEW] [server/controllers/eventController.js](file:///e:/My%20projects/Ticketing%20&%20Registration/server/controllers/eventController.js)
+CRUD operations for events with validation.
+
+#### [NEW] [server/controllers/ticketController.js](file:///e:/My%20projects/Ticketing%20&%20Registration/server/controllers/ticketController.js)
+Purchase ticket (check availability, create QR code, send confirmation email), download PDF, cancel, refund.
+
+#### [NEW] [server/utils/emailService.js](file:///e:/My%20projects/Ticketing%20&%20Registration/server/utils/emailService.js)
+Nodemailer transporter config + `sendPurchaseConfirmation()` email template.
+
+#### [NEW] [server/utils/pdfGenerator.js](file:///e:/My%20projects/Ticketing%20&%20Registration/server/utils/pdfGenerator.js)
+PDFKit-based e-ticket generator with event details, QR code, and ticket info.
+
+---
+
+### Frontend — `client/`
+
+#### [NEW] [client/package.json](file:///e:/My%20projects/Ticketing%20&%20Registration/client/package.json)
+React + Vite app with: `react-router-dom`, `axios`, `framer-motion`, `react-icons`, `react-toastify`, `react-hot-toast`
+
+#### [NEW] [client/index.html](file:///e:/My%20projects/Ticketing%20&%20Registration/client/index.html)
+HTML entry with Google Fonts (Inter) and meta tags.
+
+#### [NEW] [client/src/main.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/main.jsx)
+React root with BrowserRouter and ToastContainer.
+
+#### [NEW] [client/src/App.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/App.jsx)
+Route definitions for all pages, protected route wrapper.
+
+#### [NEW] [client/src/index.css](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/index.css)
+Global styles, CSS variables (solid colors, no gradients), responsive utilities, animations.
+
+#### [NEW] [client/src/context/AuthContext.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/context/AuthContext.jsx)
+React context for auth state (user, token), login/logout/register functions.
+
+#### [NEW] [client/src/services/api.js](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/services/api.js)
+Axios instance with base URL and JWT interceptor.
+
+#### [NEW] [client/src/components/Navbar.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/components/Navbar.jsx)
+Responsive navigation bar with mobile hamburger menu, auth-aware links.
+
+#### [NEW] [client/src/components/Footer.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/components/Footer.jsx)
+Site footer with links and branding.
+
+#### [NEW] [client/src/components/EventCard.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/components/EventCard.jsx)
+Reusable event card with hover animation, category badge, date, price.
+
+#### [NEW] [client/src/components/TicketCard.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/components/TicketCard.jsx)
+Ticket display card with status indicator, download button.
+
+#### [NEW] [client/src/components/ProtectedRoute.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/components/ProtectedRoute.jsx)
+Route guard that redirects unauthenticated users to login.
+
+#### [NEW] [client/src/components/LoadingSpinner.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/components/LoadingSpinner.jsx)
+Animated loading spinner component.
+
+#### [NEW] [client/src/pages/Home.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/pages/Home.jsx)
+Hero section, featured events, stat counters, CTA sections.
+
+#### [NEW] [client/src/pages/Events.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/pages/Events.jsx)
+Event listing with category filters, search, date filtering.
+
+#### [NEW] [client/src/pages/EventDetails.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/pages/EventDetails.jsx)
+Full event details, ticket quantity selector, purchase button.
+
+#### [NEW] [client/src/pages/Checkout.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/pages/Checkout.jsx)
+Order summary, payment form, purchase confirmation.
+
+#### [NEW] [client/src/pages/MyTickets.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/pages/MyTickets.jsx)
+User's purchased tickets with download PDF and cancel/refund options.
+
+#### [NEW] [client/src/pages/Login.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/pages/Login.jsx)
+Login form with validation and animated transitions.
+
+#### [NEW] [client/src/pages/Register.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/pages/Register.jsx)
+Registration form with validation.
+
+#### [NEW] [client/src/pages/AdminDashboard.jsx](file:///e:/My%20projects/Ticketing%20&%20Registration/client/src/pages/AdminDashboard.jsx)
+Admin panel: create/edit/delete events, view all tickets, manage refunds.
+
+---
+
+## Verification Plan
+
+### Automated Tests
+Since this is a brand new project, no existing tests exist. Verification will be done via browser testing and manual API testing.
+
+### Manual Verification
+1. **Start the backend**: `cd server && npm install && npm start` — verify it connects to MongoDB
+2. **Start the frontend**: `cd client && npm install && npm run dev` — verify it opens in browser
+3. **Test Auth**: Register a new user, login, verify JWT token is stored
+4. **Test Events**: Create events via admin, browse events on the listing page
+5. **Test Purchase**: Select an event, choose quantity, complete purchase — verify confirmation email is sent (check Mailtrap or console)
+6. **Test PDF Download**: Go to My Tickets, click download — verify PDF opens with event details and QR code
+7. **Test Cancel/Refund**: Cancel a ticket, request refund — verify status updates correctly
+8. **Test Responsive**: Resize browser to mobile/tablet widths — verify layout adapts correctly
+9. **Browser test**: Navigate through all pages using the browser subagent tool to verify UI renders correctly
